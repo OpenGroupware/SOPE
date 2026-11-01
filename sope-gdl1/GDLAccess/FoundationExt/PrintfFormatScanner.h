@@ -40,6 +40,8 @@
 
 - (NSString *)stringWithFormat:(NSString *)format arguments:(va_list)args;
 
+- (NSString *)stringWithFormat:(NSString *)format context:(void *)context;
+
 @end
 
 #endif /* __PrintfFormatScanner_h__ */
