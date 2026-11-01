@@ -314,25 +314,17 @@ static EONull *null          = nil;
     
   [formatScanner setFormatScannerHandler:scannerHandler];
   /*
-    Note: This is an ugly hack. Arguments is supposed to be a va_args
-          structure, but an NSArray is passed in.
-          It works because the value is casted to -parseFormatString:context:
-          which gives control to the scannerHandler which casts the va_args
-          back to an array (the EOQualifierEnumScannerHandler does that).
-          Works on ix86, but *NOT* on iSeries or zServer !!
+    The EOQualifierEnumScannerHandler resolves each specifier from the
+    enumerator: it reads the context as an `NSEnumerator **`. This used to
+    smuggle the enumerator through the `va_list` parameter of
+    -stringWithFormat:arguments:, which only ever worked where a va_list
+    is a plain pointer (ix86). On amd64 a nil array survived through an
+    early return, on arm64 (where a va_list is a struct passed by
+    reference) `__va_copy` dereferenced the enumerator pointer and a nil
+    array crashed the process (OGo's SkyDocumentIdHandler, `1 = 1`).
   */
-#if defined(__s390__) || defined(__arm__)  || defined(__aarch64__) || defined(__alpha__) || defined(__sh__)
   qualifierString =
-    [formatScanner performSelector:@selector(stringWithFormat:arguments:)
-                   withObject:_qualifierFormat
-                   withObject:args];
-#else
-  // TODO: args is an NSArray, PrintfFormatScanner expects a va_list?
-  //       I think that this is OK because we use EOQualifierEnumScannerHandler
-  qualifierString = 
-    [formatScanner stringWithFormat:_qualifierFormat
-                   arguments:(void *)args];
-#endif
+    [formatScanner stringWithFormat:_qualifierFormat context:&args];
 
   [formatScanner  release]; formatScanner  = nil;
   [scannerHandler release]; scannerHandler = nil;

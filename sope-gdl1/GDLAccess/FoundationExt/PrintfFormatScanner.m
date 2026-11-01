@@ -53,6 +53,12 @@
     return [[self->result copy] autorelease];
 }
 
+- (NSString *)stringWithFormat:(NSString *)format context:(void *)context {
+    self->result = [NSMutableString stringWithCapacity:[format cStringLength]];
+    [self parseFormatString:format context:context];
+    return [[self->result copy] autorelease];
+}
+
 - (BOOL)handleOrdinaryString:(NSString *)string {
     [self->result appendString:string];
     return YES;
